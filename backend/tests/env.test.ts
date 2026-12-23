@@ -12,6 +12,13 @@ describe("parseEnv", () => {
     expect(env.CHATBOT_PROVIDER).toBe("echo");
   });
 
+  it("parses booleans correctly: the string \"false\" must be false", () => {
+    expect(parseEnv(valid).DB_ALLOW_PUBLIC_KEY_RETRIEVAL).toBe(false);
+    expect(parseEnv({ ...valid, DB_ALLOW_PUBLIC_KEY_RETRIEVAL: "true" }).DB_ALLOW_PUBLIC_KEY_RETRIEVAL).toBe(true);
+    expect(parseEnv({ ...valid, DB_SSL: "false" }).DB_SSL).toBe(false);
+    expect(() => parseEnv({ ...valid, DB_SSL: "yes" })).toThrow(/DB_SSL/);
+  });
+
   it("fails fast with one message listing every problem", () => {
     expect(() => parseEnv({ JWT_SECRET: "short" })).toThrowError(/DB_USER[\s\S]*DB_NAME[\s\S]*JWT_SECRET must be at least 32/);
   });

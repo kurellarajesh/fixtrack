@@ -3,6 +3,7 @@ import express from "express";
 import helmet from "helmet";
 import { pinoHttp } from "pino-http";
 import { env } from "./config/env";
+import { db } from "./db/knex";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler";
 import { logger } from "./utils/logger";
 
@@ -16,8 +17,13 @@ export function createApp() {
   app.use(express.json({ limit: "100kb" }));
 
   const api = express.Router();
-  api.get("/health", (_req, res) => {
-    res.json({ status: "ok", service: "fixtrack-api" });
+  api.get("/health", async (_req, res) => {
+    try {
+      await db.raw("select 1");
+      res.json({ status: "ok", service: "fixtrack-api", database: "ok" });
+    } catch {
+      res.status(503).json({ status: "error", service: "fixtrack-api", database: "unreachable" });
+    }
   });
   app.use("/api/v1", api);
 

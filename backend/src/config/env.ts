@@ -1,6 +1,10 @@
 import "dotenv/config";
 import { z } from "zod";
 
+// z.coerce.boolean() would treat the string "false" as true, so parse booleans explicitly.
+const bool = (fallback: boolean) =>
+  z.enum(["true", "false"]).default(fallback ? "true" : "false").transform((v) => v === "true");
+
 const schema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   PORT: z.coerce.number().int().positive().default(4000),
@@ -11,6 +15,10 @@ const schema = z.object({
   DB_USER: z.string().min(1),
   DB_PASSWORD: z.string().default(""),
   DB_NAME: z.string().min(1),
+  // MySQL 8 logs in with caching_sha2_password. Over a connection without TLS the client must be told it may fetch
+  // the server's public key, which is only safe on a trusted network. Use it for local development; use DB_SSL elsewhere.
+  DB_ALLOW_PUBLIC_KEY_RETRIEVAL: bool(false),
+  DB_SSL: bool(false),
 
   JWT_SECRET: z.string().min(32, "JWT_SECRET must be at least 32 characters"),
   JWT_ACCESS_MINUTES: z.coerce.number().int().positive().default(15),

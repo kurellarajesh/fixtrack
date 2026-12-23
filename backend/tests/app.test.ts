@@ -1,11 +1,14 @@
 import express from "express";
 import request from "supertest";
-import { describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 import { z } from "zod";
 import { createApp } from "../src/app";
+import { closeDb } from "../src/db/knex";
 import { errorHandler } from "../src/middleware/errorHandler";
 import { validate } from "../src/middleware/validate";
 import { AppError, conflict, forbidden, notFound, unauthorized } from "../src/utils/errors";
+
+afterAll(closeDb);
 
 describe("app", () => {
   const app = createApp();
@@ -13,7 +16,7 @@ describe("app", () => {
   it("answers the health check", async () => {
     const res = await request(app).get("/api/v1/health");
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ status: "ok", service: "fixtrack-api" });
+    expect(res.body).toEqual({ status: "ok", service: "fixtrack-api", database: "ok" });
   });
 
   it("returns the standard error shape for unknown routes", async () => {
