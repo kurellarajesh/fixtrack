@@ -13,3 +13,7 @@ export const registerSchema = z.object({
 
 export const loginSchema = z.object({ email, password: z.string().min(1, "Password is required.").max(200) });
 export const refreshSchema = z.object({ refreshToken: z.string().min(1) });
+
+export const forgotPasswordSchema = z.object({ email });
+export const resetPasswordSchema = z.object({ token: z.string().min(1, "The reset link is incomplete."), newPassword: passwordSchema });
+export const changePasswordSchema = z.object({ currentPassword: z.string().min(1, "Current password is required."), newPassword: passwordSchema });

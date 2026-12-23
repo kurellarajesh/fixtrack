@@ -4,7 +4,7 @@ import { authenticate } from "../../middleware/auth";
 import { validate } from "../../middleware/validate";
 import { toUserDto } from "../users/user.types";
 import { userRepository } from "../users/user.repository";
-import { loginSchema, refreshSchema, registerSchema } from "./auth.schemas";
+import { changePasswordSchema, forgotPasswordSchema, loginSchema, refreshSchema, registerSchema, resetPasswordSchema } from "./auth.schemas";
 import { authService } from "./auth.service";
 
 export function authRoutes(options: { rateLimitMax: number }) {
@@ -36,6 +36,21 @@ export function authRoutes(options: { rateLimitMax: number }) {
   router.post("/logout", validate({ body: refreshSchema }), async (req, res) => {
     await authService.logout(req.body.refreshToken);
     res.status(204).end();
+  });
+
+  router.post("/forgot-password", limiter, validate({ body: forgotPasswordSchema }), async (req, res) => {
+    await authService.forgotPassword(req.body.email);
+    // The same answer whether or not the email has an account.
+    res.json({ message: "If an account exists for that email, a reset link has been sent." });
+  });
+
+  router.post("/reset-password", limiter, validate({ body: resetPasswordSchema }), async (req, res) => {
+    await authService.resetPassword(req.body.token, req.body.newPassword);
+    res.json({ message: "Password has been reset. You can now sign in." });
+  });
+
+  router.post("/change-password", authenticate, validate({ body: changePasswordSchema }), async (req, res) => {
+    res.json(await authService.changePassword(req.user!.id, req.body.currentPassword, req.body.newPassword));
   });
 
   router.get("/me", authenticate, async (req, res) => {
