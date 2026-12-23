@@ -120,6 +120,15 @@ describe("refresh tokens", () => {
     expect(after.status).toBe(401);
   });
 
+  it("does NOT end other sessions when a token that was merely logged out is presented again", async () => {
+    await register();
+    const phone = (await login()).body;
+    const laptop = (await login()).body;
+    await request(app).post("/api/v1/auth/logout").send({ refreshToken: phone.refreshToken });
+    expect((await request(app).post("/api/v1/auth/refresh").send({ refreshToken: phone.refreshToken })).status).toBe(401);
+    expect((await request(app).post("/api/v1/auth/refresh").send({ refreshToken: laptop.refreshToken })).status).toBe(200);
+  });
+
   it("rejects unknown and expired tokens", async () => {
     const s = await session();
     expect((await request(app).post("/api/v1/auth/refresh").send({ refreshToken: "nonsense" })).status).toBe(401);

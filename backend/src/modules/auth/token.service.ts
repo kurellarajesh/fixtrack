@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import jwt from "jsonwebtoken";
 import { env } from "../../config/env";
+import type { Knex } from "knex";
 import { db } from "../../db/knex";
 import { unauthorized } from "../../utils/errors";
 import type { Role } from "../users/user.types";
@@ -36,6 +37,7 @@ interface RefreshRow {
   token_hash: string;
   expires_at: Date;
   revoked_at: Date | null;
+  replaced_by_id: number | null;
 }
 
 export const refreshTokens = {
@@ -56,7 +58,7 @@ export const refreshTokens = {
   },
 
   /** End every session of a user (password change, reuse detection). */
-  async revokeAllForUser(userId: number): Promise<void> {
-    await db("refresh_tokens").where({ user_id: userId }).whereNull("revoked_at").update({ revoked_at: new Date() });
+  async revokeAllForUser(userId: number, trx: Knex | Knex.Transaction = db): Promise<void> {
+    await trx("refresh_tokens").where({ user_id: userId }).whereNull("revoked_at").update({ revoked_at: new Date() });
   },
 };
