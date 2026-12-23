@@ -7,5 +7,7 @@ process.env.DB_PASSWORD ??= "im_pass";
 // Tests wipe tables, so they must never touch the development database.
 process.env.DB_NAME = process.env.TEST_DB_NAME ?? "fixtrack_test";
 process.env.DB_ALLOW_PUBLIC_KEY_RETRIEVAL ??= "true";
+process.env.BCRYPT_ROUNDS ??= "4"; // fast hashing in tests
+process.env.AUTH_RATE_LIMIT_MAX ??= "1000";
 process.env.JWT_SECRET ??= "test-secret-test-secret-test-secret-123456";
 process.env.FRONTEND_URL ??= "http://localhost:5173";

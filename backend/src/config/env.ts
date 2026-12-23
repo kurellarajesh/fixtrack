@@ -21,6 +21,8 @@ const schema = z.object({
   DB_SSL: bool(false),
 
   JWT_SECRET: z.string().min(32, "JWT_SECRET must be at least 32 characters"),
+  BCRYPT_ROUNDS: z.coerce.number().int().min(4).max(15).default(10),
+  AUTH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(30), // per IP per 15 minutes, on login/register/forgot
   JWT_ACCESS_MINUTES: z.coerce.number().int().positive().default(15),
   REFRESH_TOKEN_DAYS: z.coerce.number().int().positive().default(7),
 

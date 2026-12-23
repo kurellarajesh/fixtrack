@@ -5,9 +5,14 @@ import { pinoHttp } from "pino-http";
 import { env } from "./config/env";
 import { db } from "./db/knex";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler";
+import { authRoutes } from "./modules/auth/auth.routes";
 import { logger } from "./utils/logger";
 
-export function createApp() {
+export interface AppOptions {
+  authRateLimitMax?: number;
+}
+
+export function createApp(options: AppOptions = {}) {
   const app = express();
   app.disable("x-powered-by");
 
@@ -25,6 +30,7 @@ export function createApp() {
       res.status(503).json({ status: "error", service: "fixtrack-api", database: "unreachable" });
     }
   });
+  api.use("/auth", authRoutes({ rateLimitMax: options.authRateLimitMax ?? env.AUTH_RATE_LIMIT_MAX }));
   app.use("/api/v1", api);
 
   app.use(notFoundHandler);
