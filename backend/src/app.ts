@@ -6,6 +6,7 @@ import { env } from "./config/env";
 import { db } from "./db/knex";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler";
 import { authRoutes } from "./modules/auth/auth.routes";
+import { userRoutes } from "./modules/users/user.routes";
 import { logger } from "./utils/logger";
 
 export interface AppOptions {
@@ -31,6 +32,7 @@ export function createApp(options: AppOptions = {}) {
     }
   });
   api.use("/auth", authRoutes({ rateLimitMax: options.authRateLimitMax ?? env.AUTH_RATE_LIMIT_MAX }));
+  api.use("/users", userRoutes());
   app.use("/api/v1", api);
 
   app.use(notFoundHandler);
