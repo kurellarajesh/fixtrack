@@ -1,4 +1,5 @@
 import { db } from "../src/db/knex";
+import { DEFAULT_SLA, PRIORITIES } from "../src/modules/sla/sla.defaults";
 
 /** Empty every application table (keeps the migration bookkeeping tables). */
 export async function resetDb(): Promise<void> {
@@ -7,6 +8,10 @@ export async function resetDb(): Promise<void> {
   await db.raw("SET FOREIGN_KEY_CHECKS = 0");
   for (const t of tables) await db.raw("TRUNCATE TABLE ??", [t]);
   await db.raw("SET FOREIGN_KEY_CHECKS = 1");
+  // Truncating wipes the default SLA targets that the migration seeds, so put them back.
+  await db("sla_policies").insert(
+    PRIORITIES.map((priority) => ({ priority, response_minutes: DEFAULT_SLA[priority].responseMinutes, resolution_minutes: DEFAULT_SLA[priority].resolutionMinutes })),
+  );
 }
 
 import bcrypt from "bcryptjs";

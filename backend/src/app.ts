@@ -7,6 +7,7 @@ import { db } from "./db/knex";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler";
 import { authRoutes } from "./modules/auth/auth.routes";
 import { buildingRoutes } from "./modules/buildings/building.routes";
+import { slaRoutes } from "./modules/sla/sla.routes";
 import { userRoutes } from "./modules/users/user.routes";
 import { logger } from "./utils/logger";
 
@@ -35,6 +36,7 @@ export function createApp(options: AppOptions = {}) {
   api.use("/auth", authRoutes({ rateLimitMax: options.authRateLimitMax ?? env.AUTH_RATE_LIMIT_MAX }));
   api.use("/users", userRoutes());
   api.use("/buildings", buildingRoutes());
+  api.use("/sla-policies", slaRoutes());
   app.use("/api/v1", api);
 
   app.use(notFoundHandler);
