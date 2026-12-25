@@ -34,3 +34,29 @@ export async function makeUser(role: "ADMIN" | "MANAGER" | "TECHNICIAN" | "REQUE
   const token = jwt.sign({ role }, process.env.JWT_SECRET!, { subject: String(id), expiresIn: 900 });
   return { id: id as number, email, token, auth: { Authorization: `Bearer ${token}` } as Record<string, string> };
 }
+
+/** Create a building directly in the database. */
+export async function makeBuilding(name = "Block A", isActive = true): Promise<number> {
+  const [id] = await db("buildings").insert({ name: `${name}-${Math.random().toString(36).slice(2, 7)}`, is_active: isActive ? 1 : 0 });
+  return id as number;
+}
+
+/** Create a work order directly in the database (bypassing the API) with sensible defaults; override any column. */
+export async function makeWorkOrder(requesterId: number, buildingId: number, over: Record<string, unknown> = {}): Promise<number> {
+  const created = (over.created_at as Date | undefined) ?? new Date();
+  const [id] = await db("work_orders").insert({
+    ticket_number: `T-${Math.random().toString(36).slice(2, 10)}`,
+    title: "Leaking tap",
+    description: "Water drips constantly",
+    building_id: buildingId,
+    category: "PLUMBING",
+    priority: "MEDIUM",
+    status: "SUBMITTED",
+    requester_id: requesterId,
+    response_due_at: new Date(created.getTime() + 8 * 3600_000),
+    resolution_due_at: new Date(created.getTime() + 72 * 3600_000),
+    created_at: created,
+    ...over,
+  });
+  return id as number;
+}
