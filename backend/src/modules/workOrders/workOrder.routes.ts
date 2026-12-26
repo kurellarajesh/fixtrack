@@ -1,8 +1,9 @@
 import { Router } from "express";
 import { authenticate } from "../../middleware/auth";
 import { validate } from "../../middleware/validate";
-import { createWorkOrderSchema, listWorkOrdersQuery, workOrderIdParams, type ListWorkOrdersQuery } from "./workOrder.schemas";
+import { assignSchema, commentSchema, createWorkOrderSchema, listWorkOrdersQuery, prioritySchema, transitionSchema, workOrderIdParams, type ListWorkOrdersQuery } from "./workOrder.schemas";
 import { workOrderService } from "./workOrder.service";
+import { workOrderWorkflow } from "./workOrder.workflow";
 
 export function workOrderRoutes() {
   const router = Router();
@@ -18,6 +19,24 @@ export function workOrderRoutes() {
 
   router.get("/:id", validate({ params: workOrderIdParams }), async (req, res) => {
     res.json(await workOrderService.get(req.user!, Number(req.params.id)));
+  });
+
+  const idOf = (req: { params: Record<string, string | string[] | undefined> }) => Number(req.params.id);
+
+  router.post("/:id/assign", validate({ params: workOrderIdParams, body: assignSchema }), async (req, res) => {
+    res.json(await workOrderWorkflow.assign(req.user!, idOf(req), req.body.assigneeId));
+  });
+
+  router.post("/:id/transition", validate({ params: workOrderIdParams, body: transitionSchema }), async (req, res) => {
+    res.json(await workOrderWorkflow.transition(req.user!, idOf(req), req.body.to, req.body.note));
+  });
+
+  router.post("/:id/comments", validate({ params: workOrderIdParams, body: commentSchema }), async (req, res) => {
+    res.status(201).json(await workOrderWorkflow.comment(req.user!, idOf(req), req.body.message));
+  });
+
+  router.put("/:id/priority", validate({ params: workOrderIdParams, body: prioritySchema }), async (req, res) => {
+    res.json(await workOrderWorkflow.changePriority(req.user!, idOf(req), req.body.priority));
   });
 
   return router;

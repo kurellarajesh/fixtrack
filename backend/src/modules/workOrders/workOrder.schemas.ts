@@ -30,3 +30,8 @@ export const listWorkOrdersQuery = paginationQuery.extend({
 export type ListWorkOrdersQuery = z.infer<typeof listWorkOrdersQuery>;
 
 export const workOrderIdParams = z.object({ id: z.coerce.number().int().positive() });
+
+export const assignSchema = z.object({ assigneeId: z.number().int().positive() });
+export const transitionSchema = z.object({ to: z.enum(STATUSES), note: z.string().trim().max(2000).optional() });
+export const commentSchema = z.object({ message: z.string().trim().min(1, "Write something first.").max(2000) });
+export const prioritySchema = z.object({ priority: z.enum(PRIORITIES) });
