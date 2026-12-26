@@ -16,3 +16,4 @@ export const unauthorized = (message = "Authentication is required.") => new App
 export const forbidden = (message = "You do not have permission to do that.") => new AppError(403, "permission_denied", message);
 export const notFound = (message = "Not found.") => new AppError(404, "not_found", message);
 export const conflict = (message: string, details?: unknown) => new AppError(409, "conflict", message, details);
+export const unavailable = (message: string) => new AppError(503, "service_unavailable", message);

@@ -7,6 +7,7 @@ import { db } from "./db/knex";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler";
 import { authRoutes } from "./modules/auth/auth.routes";
 import { buildingRoutes } from "./modules/buildings/building.routes";
+import { chatRoutes } from "./modules/chatbot/chat.routes";
 import { dashboardRoutes } from "./modules/dashboard/dashboard.routes";
 import { notificationRoutes } from "./modules/notifications/notification.routes";
 import { slaRoutes } from "./modules/sla/sla.routes";
@@ -16,6 +17,7 @@ import { logger } from "./utils/logger";
 
 export interface AppOptions {
   authRateLimitMax?: number;
+  chatRateLimitMax?: number;
 }
 
 export function createApp(options: AppOptions = {}) {
@@ -43,6 +45,7 @@ export function createApp(options: AppOptions = {}) {
   api.use("/work-orders", workOrderRoutes());
   api.use("/notifications", notificationRoutes());
   api.use("/dashboard", dashboardRoutes());
+  api.use("/chat", chatRoutes({ rateLimitMax: options.chatRateLimitMax ?? env.CHAT_RATE_LIMIT_MAX }));
   app.use("/api/v1", api);
 
   app.use(notFoundHandler);
