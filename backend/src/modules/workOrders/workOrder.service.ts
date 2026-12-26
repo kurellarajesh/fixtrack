@@ -7,6 +7,7 @@ import type { Priority } from "../sla/sla.defaults";
 import { slaService } from "../sla/sla.service";
 import type { AuthUser, Category } from "../users/user.types";
 import { toEventDto, toWorkOrderDto } from "./workOrder.dto";
+import { notifier } from "./workOrder.notifier";
 import { workOrderRepository } from "./workOrder.repository";
 import type { ListWorkOrdersQuery } from "./workOrder.schemas";
 
@@ -58,7 +59,9 @@ export const workOrderService = {
     });
 
     logger.info({ workOrderId: id, actorId: actor.id, priority }, "Work order created");
-    return this.get(actor, id, now);
+    const created = await this.get(actor, id, now);
+    await notifier.newTicket({ id, ticket_number: created.ticketNumber, title: created.title, requester_id: actor.id, assignee_id: null }, priority, actor.id);
+    return created;
   },
 
   async list(actor: AuthUser, query: ListWorkOrdersQuery, now: Date = new Date()) {

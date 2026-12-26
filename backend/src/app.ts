@@ -7,6 +7,7 @@ import { db } from "./db/knex";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler";
 import { authRoutes } from "./modules/auth/auth.routes";
 import { buildingRoutes } from "./modules/buildings/building.routes";
+import { notificationRoutes } from "./modules/notifications/notification.routes";
 import { slaRoutes } from "./modules/sla/sla.routes";
 import { workOrderRoutes } from "./modules/workOrders/workOrder.routes";
 import { userRoutes } from "./modules/users/user.routes";
@@ -39,6 +40,7 @@ export function createApp(options: AppOptions = {}) {
   api.use("/buildings", buildingRoutes());
   api.use("/sla-policies", slaRoutes());
   api.use("/work-orders", workOrderRoutes());
+  api.use("/notifications", notificationRoutes());
   app.use("/api/v1", api);
 
   app.use(notFoundHandler);

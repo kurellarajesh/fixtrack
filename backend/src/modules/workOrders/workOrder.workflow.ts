@@ -7,6 +7,7 @@ import type { Priority } from "../sla/sla.defaults";
 import { slaService } from "../sla/sla.service";
 import type { AuthUser } from "../users/user.types";
 import { explain, rankTechnicians } from "./assignment";
+import { notifier } from "./workOrder.notifier";
 import { workOrderRepository } from "./workOrder.repository";
 import { workOrderService } from "./workOrder.service";
 import { ASSIGNABLE, COMMENTABLE, PRIORITY_CHANGEABLE, checkTransition } from "./workOrder.stateMachine";
@@ -35,7 +36,7 @@ export const workOrderWorkflow = {
       throw badRequest("The assignee must be an active technician.", [{ field: "assigneeId", message: "The assignee must be an active technician." }]);
     }
 
-    await db.transaction(async (trx) => {
+    const before = await db.transaction(async (trx) => {
       const t = await lockVisible(trx, id, actor);
       if (!ASSIGNABLE.includes(t.status)) throw conflict(`A ticket that is ${t.status} cannot be assigned. ${t.status === "ON_HOLD" ? "Resume it first." : ""}`.trim());
       if (t.assignee_id === assigneeId && t.status !== "SUBMITTED") throw conflict("The ticket is already assigned to that technician.");
@@ -47,14 +48,16 @@ export const workOrderWorkflow = {
         workOrderId: id, actorId: actor.id, type: "ASSIGNED", fromStatus: t.status, toStatus: "ASSIGNED",
         message: `${t.assignee_id ? "Reassigned" : "Assigned"} to ${who}${reason ? ` (${reason})` : ""}.`, at: now,
       });
+      return { ticket: t, who };
     });
+    await notifier.assigned({ ...before.ticket, assignee_id: assigneeId }, assigneeId, before.who, before.ticket.assignee_id === null, actor.id);
     logger.info({ workOrderId: id, assigneeId, actorId: actor.id }, "Work order assigned");
     return workOrderService.get(actor, id, now);
   },
 
   /** Move a ticket along the workflow. All the rules live in the state machine; this applies the side effects. */
   async transition(actor: AuthUser, id: number, to: Status, note: string | undefined, now: Date = new Date()) {
-    await db.transaction(async (trx) => {
+    const ticket = await db.transaction(async (trx) => {
       const t = await lockVisible(trx, id, actor);
       const check = checkTransition(t, actor, to, note);
       if (!check.ok) {
@@ -92,18 +95,22 @@ export const workOrderWorkflow = {
 
       await trx("work_orders").where({ id }).update(changes);
       await workOrderRepository.addEvent(trx, { workOrderId: id, actorId: actor.id, type: eventType, fromStatus: t.status, toStatus: to, message, at: now });
+      return t;
     });
+    await notifier.statusChanged(ticket, ticket.status, to, actor.id, note);
     logger.info({ workOrderId: id, to, actorId: actor.id }, "Work order status changed");
     return workOrderService.get(actor, id, now);
   },
 
   /** Anyone who can see the ticket can discuss it, until it is closed or cancelled. */
   async comment(actor: AuthUser, id: number, message: string, now: Date = new Date()) {
-    await db.transaction(async (trx) => {
+    const ticket = await db.transaction(async (trx) => {
       const t = await lockVisible(trx, id, actor);
       if (!COMMENTABLE.includes(t.status)) throw conflict(`A ${t.status} ticket no longer accepts comments.`);
       await workOrderRepository.addEvent(trx, { workOrderId: id, actorId: actor.id, type: "COMMENT", message, at: now });
+      return t;
     });
+    await notifier.commented(ticket, actor.id, message);
     return workOrderService.get(actor, id, now);
   },
 
@@ -116,7 +123,7 @@ export const workOrderWorkflow = {
     if (actor.role !== "MANAGER" && actor.role !== "ADMIN") throw forbidden("Only managers can change priority.");
     const targets = await slaService.targetsFor(priority);
 
-    await db.transaction(async (trx) => {
+    const ticket = await db.transaction(async (trx) => {
       const t = await lockVisible(trx, id, actor);
       if (!PRIORITY_CHANGEABLE.includes(t.status)) throw conflict(`The priority of a ${t.status} ticket cannot be changed.`);
       if (t.priority === priority) throw conflict(`The ticket already has priority ${priority}.`);
@@ -133,7 +140,9 @@ export const workOrderWorkflow = {
         workOrderId: id, actorId: actor.id, type: "PRIORITY_CHANGED",
         message: `Priority changed from ${t.priority} to ${priority}. SLA deadlines were recalculated.`, at: now,
       });
+      return t;
     });
+    await notifier.priorityChanged(ticket, ticket.priority, priority, actor.id);
     logger.info({ workOrderId: id, priority, actorId: actor.id }, "Work order priority changed");
     return workOrderService.get(actor, id, now);
   },
