@@ -6,6 +6,7 @@ import { addMinutes } from "../sla/sla.calculator";
 import type { Priority } from "../sla/sla.defaults";
 import { slaService } from "../sla/sla.service";
 import type { AuthUser } from "../users/user.types";
+import { explain, rankTechnicians } from "./assignment";
 import { workOrderRepository } from "./workOrder.repository";
 import { workOrderService } from "./workOrder.service";
 import { ASSIGNABLE, COMMENTABLE, PRIORITY_CHANGEABLE, checkTransition } from "./workOrder.stateMachine";
@@ -27,7 +28,7 @@ async function lockVisible(trx: Trx, id: number, actor: AuthUser): Promise<WorkO
 
 export const workOrderWorkflow = {
   /** Assign or reassign a ticket to an active technician. Managers and admins only. */
-  async assign(actor: AuthUser, id: number, assigneeId: number, now: Date = new Date()) {
+  async assign(actor: AuthUser, id: number, assigneeId: number, now: Date = new Date(), reason?: string) {
     if (actor.role !== "MANAGER" && actor.role !== "ADMIN") throw forbidden("Only managers can assign tickets.");
     const tech = await db("users").where({ id: assigneeId }).first();
     if (!tech || tech.role !== "TECHNICIAN" || !tech.is_active) {
@@ -44,7 +45,7 @@ export const workOrderWorkflow = {
       const who = `${tech.first_name} ${tech.last_name}`.trim();
       await workOrderRepository.addEvent(trx, {
         workOrderId: id, actorId: actor.id, type: "ASSIGNED", fromStatus: t.status, toStatus: "ASSIGNED",
-        message: t.assignee_id ? `Reassigned to ${who}.` : `Assigned to ${who}.`, at: now,
+        message: `${t.assignee_id ? "Reassigned" : "Assigned"} to ${who}${reason ? ` (${reason})` : ""}.`, at: now,
       });
     });
     logger.info({ workOrderId: id, assigneeId, actorId: actor.id }, "Work order assigned");
@@ -136,5 +137,29 @@ export const workOrderWorkflow = {
     logger.info({ workOrderId: id, priority, actorId: actor.id }, "Work order priority changed");
     return workOrderService.get(actor, id, now);
   },
-};
 
+  /** Ranked technicians for this ticket (best first). Managers only. */
+  async suggestions(actor: AuthUser, id: number) {
+    if (actor.role !== "MANAGER" && actor.role !== "ADMIN") throw forbidden("Only managers can see assignment suggestions.");
+    const ticket = await workOrderRepository.findVisible(id, actor);
+    if (!ticket) throw notFound("Work order not found.");
+    const ranked = rankTechnicians(ticket.category, await workOrderRepository.technicianLoads(ticket.assignee_id ?? undefined));
+    return ranked.map((c) => ({
+      rank: c.rank,
+      technician: { id: c.id, name: c.name, specialty: c.specialty },
+      specialtyMatch: c.specialtyMatch,
+      openTickets: c.openTickets,
+      workload: c.workload,
+    }));
+  },
+
+  /** Assign to the best-ranked technician (never the current assignee). */
+  async autoAssign(actor: AuthUser, id: number, now: Date = new Date()) {
+    if (actor.role !== "MANAGER" && actor.role !== "ADMIN") throw forbidden("Only managers can assign tickets.");
+    const ticket = await workOrderRepository.findVisible(id, actor);
+    if (!ticket) throw notFound("Work order not found.");
+    const [best] = rankTechnicians(ticket.category, await workOrderRepository.technicianLoads(ticket.assignee_id ?? undefined));
+    if (!best) throw conflict("There is no other active technician to assign this ticket to.");
+    return this.assign(actor, id, best.id, now, `auto-assigned: ${explain(best, ticket.category)}`);
+  },
+};

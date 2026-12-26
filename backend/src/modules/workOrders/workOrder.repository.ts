@@ -1,7 +1,8 @@
 import type { Knex } from "knex";
 import { db } from "../../db/knex";
 import { offsetOf } from "../../utils/pagination";
-import type { AuthUser } from "../users/user.types";
+import type { AuthUser, Category } from "../users/user.types";
+import type { Candidate } from "./assignment";
 import type { ListWorkOrdersQuery } from "./workOrder.schemas";
 import { OPEN_STATUSES, type EventRow, type EventType, type Status, type WorkOrderRow } from "./workOrder.types";
 
@@ -88,6 +89,34 @@ export const workOrderRepository = {
       message: e.message,
       created_at: e.at ?? new Date(),
     });
+  },
+
+  /** Active technicians with how much open work each one currently has (assigned, in progress or on hold). */
+  async technicianLoads(excludeId?: number): Promise<Candidate[]> {
+    const rows = await db("users as u")
+      .leftJoin("work_orders as w", function () {
+        this.on("w.assignee_id", "u.id").andOnIn("w.status", ["ASSIGNED", "IN_PROGRESS", "ON_HOLD"]);
+      })
+      .where({ "u.role": "TECHNICIAN", "u.is_active": 1 })
+      .modify((q) => {
+        if (excludeId) q.whereNot("u.id", excludeId);
+      })
+      .groupBy("u.id", "u.first_name", "u.last_name", "u.specialty")
+      .select(
+        "u.id",
+        "u.first_name",
+        "u.last_name",
+        "u.specialty",
+        db.raw("COUNT(w.id) as open_tickets"),
+        db.raw("COALESCE(SUM(CASE w.priority WHEN 'CRITICAL' THEN 4 WHEN 'HIGH' THEN 3 WHEN 'MEDIUM' THEN 2 WHEN 'LOW' THEN 1 ELSE 0 END), 0) as workload"),
+      );
+    return rows.map((r: Record<string, unknown>) => ({
+      id: r.id as number,
+      name: `${r.first_name} ${r.last_name}`.trim(),
+      specialty: r.specialty as Category | null,
+      openTickets: Number(r.open_tickets),
+      workload: Number(r.workload),
+    }));
   },
 };
 

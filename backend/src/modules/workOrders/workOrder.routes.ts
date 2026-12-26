@@ -27,6 +27,14 @@ export function workOrderRoutes() {
     res.json(await workOrderWorkflow.assign(req.user!, idOf(req), req.body.assigneeId));
   });
 
+  router.get("/:id/suggestions", validate({ params: workOrderIdParams }), async (req, res) => {
+    res.json(await workOrderWorkflow.suggestions(req.user!, idOf(req)));
+  });
+
+  router.post("/:id/auto-assign", validate({ params: workOrderIdParams }), async (req, res) => {
+    res.json(await workOrderWorkflow.autoAssign(req.user!, idOf(req)));
+  });
+
   router.post("/:id/transition", validate({ params: workOrderIdParams, body: transitionSchema }), async (req, res) => {
     res.json(await workOrderWorkflow.transition(req.user!, idOf(req), req.body.to, req.body.note));
   });
