@@ -25,7 +25,7 @@ const base = (trx: Db = db) =>
  * Who may see which tickets. Managers and admins see everything; technicians see what is assigned to them (plus what they
  * reported themselves); requesters see only their own.
  */
-const visibleTo = (user: AuthUser) => (q: Knex.QueryBuilder) => {
+export const visibleTo = (user: AuthUser) => (q: Knex.QueryBuilder) => {
   if (user.role === "ADMIN" || user.role === "MANAGER") return;
   if (user.role === "TECHNICIAN") q.where((w) => w.where("w.assignee_id", user.id).orWhere("w.requester_id", user.id));
   else q.where("w.requester_id", user.id);
