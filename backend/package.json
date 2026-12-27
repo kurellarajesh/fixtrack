@@ -12,6 +12,7 @@
     "migrate": "tsx src/db/migrate.ts latest",
     "migrate:rollback": "tsx src/db/migrate.ts rollback",
     "migrate:status": "tsx src/db/migrate.ts status",
+    "seed": "tsx src/db/seed.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
