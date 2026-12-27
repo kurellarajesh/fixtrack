@@ -1,8 +1,10 @@
 import cors from "cors";
 import express from "express";
 import helmet from "helmet";
+import swaggerUi from "swagger-ui-express";
 import { pinoHttp } from "pino-http";
 import { env } from "./config/env";
+import { openApiDocument } from "./docs/openapi";
 import { db } from "./db/knex";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler";
 import { authRoutes } from "./modules/auth/auth.routes";
@@ -28,6 +30,12 @@ export function createApp(options: AppOptions = {}) {
   app.use(cors({ origin: env.CORS_ORIGIN.split(",").map((o) => o.trim()), credentials: false }));
   app.use(pinoHttp({ logger }));
   app.use(express.json({ limit: "100kb" }));
+
+  // Interactive documentation and the raw OpenAPI description.
+  app.get("/api/openapi.json", (_req, res) => {
+    res.json(openApiDocument);
+  });
+  app.use("/api/docs", swaggerUi.serve, swaggerUi.setup(openApiDocument as never, { customSiteTitle: "FixTrack API" }));
 
   const api = express.Router();
   api.get("/health", async (_req, res) => {
