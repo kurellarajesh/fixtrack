@@ -8,6 +8,7 @@
  */
 import { db, closeDb } from "./knex";
 import { hashPassword } from "../modules/auth/password";
+import { logger } from "../utils/logger";
 import { runSlaSweep } from "../modules/sla/sla.sweep";
 import type { AuthUser, Category, Role } from "../modules/users/user.types";
 import { workOrderService } from "../modules/workOrders/workOrder.service";
@@ -96,6 +97,7 @@ export async function seedDemo(): Promise<boolean> {
 }
 
 if (require.main === module) {
+  logger.level = "warn"; // the services log every action; keep the command output readable
   seedDemo()
     .then((created) => {
       console.log(created ? "Demo data created." : "Demo data already exists; nothing to do.");
