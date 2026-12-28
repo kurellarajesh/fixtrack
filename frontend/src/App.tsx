@@ -1,22 +1,14 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
-import { AuthProvider, useAuth } from "./auth/AuthContext";
+import { AuthProvider } from "./auth/AuthContext";
 import { ProtectedRoute } from "./auth/ProtectedRoute";
+import Layout, { ShellRoute } from "./components/Layout";
+import About from "./pages/About";
+import Dashboard from "./pages/Dashboard";
 import ForgotPassword from "./pages/ForgotPassword";
 import Login from "./pages/Login";
+import Profile from "./pages/Profile";
 import Register from "./pages/Register";
 import ResetPassword from "./pages/ResetPassword";
-
-// Placeholder home until the dashboard is built in the next step.
-function Home() {
-  const { user, logout } = useAuth();
-  return (
-    <div style={{ padding: "2rem" }}>
-      <h1>Welcome, {user?.firstName}</h1>
-      <p className="muted">Role: {user?.role}</p>
-      <button onClick={logout}>Sign out</button>
-    </div>
-  );
-}
 
 export default function App() {
   return (
@@ -27,8 +19,15 @@ export default function App() {
           <Route path="/register" element={<Register />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/reset-password" element={<ResetPassword />} />
+          {/* A public page that is also shown inside the app shell for signed-in users */}
+          <Route element={<ShellRoute />}>
+            <Route path="/about" element={<About />} />
+          </Route>
           <Route element={<ProtectedRoute />}>
-            <Route path="/" element={<Home />} />
+            <Route element={<Layout />}>
+              <Route path="/" element={<Dashboard />} />
+              <Route path="/profile" element={<Profile />} />
+            </Route>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
