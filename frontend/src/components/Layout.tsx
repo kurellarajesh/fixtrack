@@ -12,6 +12,8 @@ interface NavItem {
 // Only pages that exist are listed. `roles` limits who sees the link (the API enforces access as well).
 export const NAV_ITEMS: NavItem[] = [
   { to: "/", label: "Dashboard", end: true },
+  { to: "/tickets", label: "Tickets", end: true },
+  { to: "/tickets/new", label: "Report a problem" },
   { to: "/profile", label: "My profile" },
   { to: "/about", label: "About" },
 ];

@@ -8,6 +8,9 @@ import ForgotPassword from "./pages/ForgotPassword";
 import Login from "./pages/Login";
 import Profile from "./pages/Profile";
 import Register from "./pages/Register";
+import TicketDetail from "./pages/TicketDetail";
+import TicketNew from "./pages/TicketNew";
+import Tickets from "./pages/Tickets";
 import ResetPassword from "./pages/ResetPassword";
 
 export default function App() {
@@ -27,6 +30,9 @@ export default function App() {
             <Route element={<Layout />}>
               <Route path="/" element={<Dashboard />} />
               <Route path="/profile" element={<Profile />} />
+              <Route path="/tickets" element={<Tickets />} />
+              <Route path="/tickets/new" element={<TicketNew />} />
+              <Route path="/tickets/:id" element={<TicketDetail />} />
             </Route>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
