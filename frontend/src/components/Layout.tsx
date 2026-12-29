@@ -1,6 +1,8 @@
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import type { Role } from "../api/types";
 import { useAuth } from "../auth/AuthContext";
+import { useUnreadCount } from "../hooks/useUnreadCount";
+import ChatWidget from "./ChatWidget";
 
 interface NavItem {
   to: string;
@@ -14,6 +16,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: "/", label: "Dashboard", end: true },
   { to: "/tickets", label: "Tickets", end: true },
   { to: "/tickets/new", label: "Report a problem" },
+  { to: "/notifications", label: "Notifications" },
   { to: "/profile", label: "My profile" },
   { to: "/about", label: "About" },
 ];
@@ -21,6 +24,7 @@ export const NAV_ITEMS: NavItem[] = [
 export default function Layout() {
   const { user, logout, hasRole } = useAuth();
   const navigate = useNavigate();
+  const unread = useUnreadCount(true);
 
   async function signOut() {
     await logout();
@@ -34,6 +38,7 @@ export default function Layout() {
         {NAV_ITEMS.filter((item) => !item.roles || hasRole(...item.roles)).map((item) => (
           <NavLink key={item.to} to={item.to} end={item.end} className={({ isActive }) => (isActive ? "active" : "")}>
             {item.label}
+            {item.to === "/notifications" && unread > 0 && <span className="pill" aria-label={`${unread} unread`}>{unread}</span>}
           </NavLink>
         ))}
         <div className="spacer" />
@@ -41,6 +46,7 @@ export default function Layout() {
         <button className="secondary small" onClick={signOut}>Sign out</button>
       </nav>
       <main className="main"><Outlet /></main>
+      <ChatWidget />
     </div>
   );
 }
