@@ -17,6 +17,9 @@ export const NAV_ITEMS: NavItem[] = [
   { to: "/tickets", label: "Tickets", end: true },
   { to: "/tickets/new", label: "Report a problem" },
   { to: "/notifications", label: "Notifications" },
+  { to: "/sla", label: "SLA targets", roles: ["ADMIN", "MANAGER"] },
+  { to: "/admin/users", label: "Users", roles: ["ADMIN"] },
+  { to: "/admin/buildings", label: "Buildings", roles: ["ADMIN"] },
   { to: "/profile", label: "My profile" },
   { to: "/about", label: "About" },
 ];
