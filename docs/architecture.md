@@ -85,19 +85,36 @@ erDiagram
 - Lists are paginated: `?page=1&pageSize=20` and return `{items, page, pageSize, total}`.
 - Timestamps are UTC ISO-8601.
 
-## Build plan (one tested commit per feature)
-1. Project skeleton, config, logging, error handling, test harness
-2. Database, migrations, health check
-3. Auth: register, login, refresh, logout
-4. Password reset and change
-5. Users, profile, RBAC middleware
-6. Buildings
-7. SLA policies and the pure SLA calculator
-8. Work orders: create, list, detail with role-scoped visibility
-9. State machine, assignment, comments and timeline
-10. Suggested and automatic assignment
-11. On-hold SLA pause, escalation sweep, auto-close, notifications
-12. Dashboard statistics
-13. Simple chat assistant
-14. OpenAPI docs
-15. React frontend, then README
+## Implementation notes
+
+**Concurrency.** Anything that changes a ticket (assign, transition, comment, priority) first locks its row with
+`SELECT ... FOR UPDATE`, re-reads it, and only then decides. Two simultaneous actions are processed one after the other; the
+second sees the new state and is refused with a clear message. The SLA sweep re-checks each ticket under the same lock, so
+overlapping sweeps escalate a ticket only once.
+
+**SLA clock.** `created_at + target (+ time already held)` gives the deadline. While a ticket is ON_HOLD the sweep ignores
+it. On resume both deadlines move later by the hold duration and `paused_ms_total` records the running total, so a later
+priority change can recompute deadlines from the original creation time without losing hold time. A response deadline that
+was already met is never recomputed.
+
+**Ticket numbers.** The number needs the row id, so the ticket is inserted with a short random placeholder and updated to
+`WO-<year>-<id>` inside the same transaction. This is race-free (a count-based scheme would not be).
+
+**Visibility.** One function (`visibleTo`) scopes every list, detail and dashboard query by role, so a new endpoint cannot
+accidentally forget the rule.
+
+**Notifications never break the action.** They are created after the change commits, and a failure is logged and swallowed.
+The person who caused an event is never notified about it.
+
+**Migrations are self-contained.** They do not import application code, because a migration is a frozen snapshot of history.
+
+**Security.** Passwords are hashed with bcrypt; the password policy is enforced on register, change and reset. Access tokens
+live 15 minutes. Refresh tokens are random, stored only as SHA-256 hashes, rotated on every use, and revoked on logout,
+deactivation, password change and reset. Forgot-password never reveals whether an email has an account. Roles are re-read
+from the database on every request, so deactivation and role changes apply immediately. Sign-in and chat are rate limited.
+
+## Testing strategy
+- **Backend:** Vitest and Supertest against a real MySQL test database (migrated once, truncated between tests), so tests exercise real
+  SQL, constraints, locking and transactions. Pure logic (state machine, SLA calculator, technician ranking) has plain unit tests.
+- **Frontend:** Testing Library with the API mocked, plus `scripts/contract_smoke.mjs`, which replays the real requests against a live API.
+- **Docs:** tests check that every documented endpoint exists and that its documented "requires sign-in" flag matches reality.
